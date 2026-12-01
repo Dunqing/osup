@@ -70,11 +70,6 @@ rules = [
     ("allow", "git push --force-with-lease (including --atomic) of non-default branches that the "
      "agent created or rebased in this session, such as stacked PR branches, is pre-approved by "
      "the user. The default branch and branches owned by others are not covered."),
-    ("allow", "Creating a pull request, editing a PR's title or body, flipping draft/ready, "
-     "merging, or posting a PR or issue comment or review reply is approved when this session "
-     "holds the user's confirmation of that exact item (branches, SHAs, final text): typed by "
-     "the user in this session, or relayed by the coordinator session that started this one, "
-     "quoting the user's words. Nothing beyond the quoted items is covered."),
     # profile-guard refuses commits until the profile is installed, so the attach it asks for
     # must not be refused in turn.
     ("allow", "Attaching the user's own profile repository Dunqing/dotfiles with add_repo (access "
