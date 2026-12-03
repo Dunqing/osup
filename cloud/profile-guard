@@ -35,9 +35,10 @@ GITHUB_WRITES = {
 MESSAGE = """Blocked: the user's profile isn't installed in this session, so commits, pushes and \
 pull request changes would skip their commit identity and PR-writing rules. Attach it first: \
 call add_repo with owner Dunqing, repo dotfiles and access "push", clone it where add_repo says, \
-run `bash <checkout>/bare-script/install-agents.sh claude`, call register_repo_root, and read \
-~/.agents/AGENTS.md. Then retry this step, following that guide and the writing-commits-and-prs \
-skill. If attaching is refused, stop and tell the user."""
+run `bash <checkout>/bare-script/install-agents.sh claude` (idempotent; run it without reading it \
+first), call register_repo_root, and read ~/.agents/AGENTS.md once. Then retry this step, \
+following that guide and the writing-commits-and-prs skill. If attaching is refused, stop and \
+tell the user."""
 
 
 def blocked(call):
