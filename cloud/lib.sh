@@ -146,7 +146,7 @@ fp() {
             cat .node-version rust-toolchain.toml pnpm-lock.yaml package-lock.json "$OPT/setup-repo"
             grep -so 'cargo-shear@[0-9.]*' justfile
             grep -so '"packageManager": *"[^"]*"' package.json
-            grep -so '_SHA = "[0-9a-f]*"' .github/scripts/clone-parallel.mjs
+            grep -hso '_SHA = "[0-9a-f]*"' .github/scripts/clone-parallel.mts .github/scripts/clone-parallel.mjs
             git ls-files -s | awk '$1 == 160000'
         } 2> /dev/null | sha256sum | cut -c1-16
     )

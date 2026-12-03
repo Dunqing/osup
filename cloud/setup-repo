@@ -27,7 +27,10 @@ case $name in
         # Skip tasks/e2e (its lit tarball comes from codeload.github.com, refused in Claude Code
         # cloud) and estree-conformance (2.6 GB; `just submodules` fetches it when needed).
         pnpm install --frozen-lockfile --filter '!./tasks/e2e'
-        node .github/scripts/clone-parallel.mjs true true true false true
+        # .mts since oxc-project/oxc moved its scripts to TypeScript; older checkouts have .mjs.
+        clone=.github/scripts/clone-parallel.mts
+        [ -f "$clone" ] || clone=${clone%.mts}.mjs
+        node "$clone" true true true false true
         just update-transformer-fixtures
         # brotli for compressed-size checks; a stock Ubuntu python3 has no pip.
         python3 -c 'import brotli' 2> /dev/null ||
