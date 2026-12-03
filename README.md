@@ -83,7 +83,10 @@ from starting) and lists failures at the end. It:
 
 `setup-repo <checkout>` installs one checkout's pinned Node and cargo-shear, Rust toolchain
 and dependencies (Oxc and Rolldown have their own steps), fetches crates, and gives a
-shallow clone its default branch, `origin/HEAD` and a merge-base. It also sets
+shallow clone its default branch, `origin/HEAD` and a merge-base. The environment's setup
+script has no GitHub credentials, so for a private repository that last step can't reach
+origin; `setup-repo` then leaves a `<name>.norefs` marker in `/opt/devtools/state` and
+`refresh` retries the step at session start. It also sets
 `commit.gpgsign false` in the checkout and its submodules (`setup.sh` and `refresh` do the
 same for `dotfiles`, which gets no `setup-repo`): commits there are the user's, and the image's signing
 key and Stop hook expect the agent's identity. Run it for a repository added mid-session.
@@ -95,5 +98,6 @@ as `setup.sh` (so new auto-mode rules reach existing environments; a change to t
 from the second session start after the push, since the first one still runs the old
 `refresh`), installs missing cloud tools, and re-runs
 `setup-repo` for a checkout whose pins, lockfiles, coverage-suite or submodule commits, or
-`setup-repo` itself changed. A change pushed here reaches existing environments without
+`setup-repo` itself changed (or only fetches origin's branches, for a `.norefs` marker).
+A change pushed here reaches existing environments without
 editing them.

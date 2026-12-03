@@ -122,6 +122,21 @@ npm_global() {
     "$NPM" i -g --no-update-notifier --no-audit --no-fund "$1" && ln -sf "$("$NPM" prefix -g)/bin/$2" "$BIN/$2"
 }
 
+# origin_refs: run in a checkout; gives a shallow clone a local default branch, origin/HEAD and
+# a merge-base with the session branch. Returns 1 when origin is unreachable. Each step is
+# chained, since callers test it with `if`, which turns errexit off inside.
+origin_refs() {
+    local m b
+    m=$(git ls-remote --symref origin HEAD | sed -n 's#^ref: refs/heads/\(.*\)\tHEAD$#\1#p') &&
+        [ -n "$m" ] && b=$(git branch --show-current) &&
+        git fetch -q --depth=200 origin "+$m:refs/remotes/origin/$m" || return 1
+    if [ -n "$b" ] && [ "$b" != "$m" ]; then
+        git fetch -q --depth=200 origin "+$b:refs/remotes/origin/$b" 2> /dev/null || true
+        git branch -f "$m" "origin/$m" || return 1
+    fi
+    git remote set-head origin "$m"
+}
+
 # fp: run in a checkout; a hash of what setup-repo depends on (pins, JS lockfiles, coverage-suite
 # and submodule commits, and setup-repo itself). refresh re-runs setup-repo when it changes.
 fp() {

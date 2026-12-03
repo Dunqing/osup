@@ -27,7 +27,16 @@ for g in */.git */*/.git; do
     s="$OPT/state/$n.fp"
     # Nested checkouts only once set up (setup-repo or add_repo); top-level ones always.
     [ -f "$s" ] || [ "${c%/*}" = "$c" ] || continue
-    [ "$(cd "$c" && fp)" != "$(cat "$s" 2> /dev/null)" ] || continue
+    if [ "$(cd "$c" && fp)" = "$(cat "$s" 2> /dev/null)" ]; then
+        # Set up, but origin was unreachable then (a private repository during the setup script).
+        [ -f "$OPT/state/$n.norefs" ] || continue
+        if (cd "$c" && origin_refs) > "/tmp/refresh-$n.log" 2>&1; then
+            rm -f "$OPT/state/$n.norefs"
+        else
+            echo "Environment: could not fetch origin's branches for $c; see /tmp/refresh-$n.log."
+        fi
+        continue
+    fi
     if setup-repo "$c" > "/tmp/refresh-$n.log" 2>&1; then
         echo "Environment: re-ran setup-repo for $c (its pins, lockfiles, suites or setup changed)."
     else

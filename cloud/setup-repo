@@ -45,13 +45,13 @@ case $name in
 esac
 [ ! -f Cargo.toml ] || cargo fetch
 unsign .
-m=$(git ls-remote --symref origin HEAD | sed -n 's#^ref: refs/heads/\(.*\)\tHEAD$#\1#p')
-b=$(git branch --show-current)
-git fetch -q --depth=200 origin "+$m:refs/remotes/origin/$m"
-if [ -n "$b" ] && [ "$b" != "$m" ]; then
-    git fetch -q --depth=200 origin "+$b:refs/remotes/origin/$b" 2> /dev/null || true
-    git branch -f "$m" "origin/$m"
+# The environment's setup script has no GitHub credentials, so a private repository's origin
+# is unreachable there. Leave a marker instead of failing; refresh retries at session start.
+if origin_refs; then
+    rm -f "$OPT/state/$name.norefs"
+else
+    touch "$OPT/state/$name.norefs"
+    echo "setup-repo: could not reach origin for $name; refresh retries at session start" >&2
 fi
-git remote set-head origin "$m"
 fp > "$OPT/state/$name.fp"
 echo "setup-repo: $name ready"
