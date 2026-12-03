@@ -160,3 +160,18 @@ rusttc() {
     # Without a channel line, rustup reads the toolchain file itself.
     rustup toolchain install ${channel:+"$channel"} --profile minimal -c clippy -c rustfmt --no-self-update
 }
+
+# Temporary: timestamped trace of the session-start hook (refresh) for startup timing, written
+# to /tmp/refresh-trace.log only. "started" is refresh's own start in seconds since boot.
+if [ "${0##*/}" = refresh ]; then
+    exec 9>> /tmp/refresh-trace.log
+    BASH_XTRACEFD=9
+    PS4='+ $EPOCHREALTIME ${BASH_SOURCE##*/}:$LINENO '
+    echo "=== $(date -u +%FT%T.%NZ) uptime $(cut -d' ' -f1 /proc/uptime) started $(awk '{print $22 / 100}' /proc/$$/stat)" >&9
+    set -x
+    et() {
+        local d
+        d=$(cat "$OPT/src" 2> /dev/null) && [ -f "$d/ensure-tools.sh" ] || return 0
+        bash -c 'BASH_XTRACEFD=9; PS4=$1; shift; set -x; . "$@"' _ "$PS4" "$d/ensure-tools.sh" "$@"
+    }
+fi
