@@ -32,6 +32,10 @@ FAILED=""
 # What a stock image lacks (a C toolchain, rustup, Go, ...), before anything uses it.
 et $BASE_TOOLS || FAILED+=" base-tools"
 use_tool_path # rustup has just made ~/.cargo/bin
+# Background jobs, one log each. gh-stack's build (~25s) needs only the base tools, so it
+# starts now and overlaps the Rust toolchains and the other tools.
+P=() N=()
+et gh-stack > /tmp/setup-gh-stack.log 2>&1 & P+=($!) N+=(gh-stack)
 # Shells in the session find what is installed under ~/.local/bin and ~/.cargo/bin.
 cat > /etc/profile.d/osup.sh << 'SH'
 for d in "$HOME/.cargo/bin" "$HOME/.local/bin"; do
@@ -85,12 +89,10 @@ et $CLOUD_TOOLS || FAILED+=" tools"
 for a in "$@"; do
     case $a in claude) claude_setup ;; esac
 done
-# Checkouts, gh-stack's build and the agent profile in parallel, one log each.
-P=() N=()
+# Checkouts and the agent profile in parallel with gh-stack's build.
 for d in ${R[@]+"${R[@]}"}; do
     setup-repo "$d" > "/tmp/setup-$d.log" 2>&1 & P+=($!) N+=("$d")
 done
-et gh-stack > /tmp/setup-gh-stack.log 2>&1 & P+=($!) N+=(gh-stack)
 if [ -n "$dotfiles" ]; then
     unsign "$dotfiles" || FAILED+=" unsign:dotfiles"
     bash "$dotfiles/bare-script/install-agents.sh" "$@" > /tmp/setup-dotfiles.log 2>&1 & P+=($!) N+=(dotfiles)

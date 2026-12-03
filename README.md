@@ -71,9 +71,10 @@ from starting) and lists failures at the end. It:
   `.node-version` or `justfile` (installed on first use);
 - installs the `BASE_TOOLS` that are missing and puts `~/.local/bin` and `~/.cargo/bin` on
   shells' `PATH` (`/etc/profile.d/osup.sh`, sourced from `~/.bashrc`);
-- installs each checkout's pinned Rust toolchain and the `CLOUD_TOOLS` from `lib.sh`, then
-  runs `setup-repo` for every checkout, the `gh-stack` build and, when a `dotfiles`
-  checkout is present, its agent profile installer, in parallel (logs in `/tmp/setup-*.log`);
+- starts the `gh-stack` build in the background, installs each checkout's pinned Rust
+  toolchain and the `CLOUD_TOOLS` from `lib.sh`, then runs `setup-repo` for every checkout
+  and, when a `dotfiles` checkout is present, its agent profile installer, in parallel with
+  that build (logs in `/tmp/setup-*.log`);
 - for `claude`, adds `refresh` as a SessionStart hook and `profile-guard` as a PreToolUse
   hook (until the user's profile from `Dunqing/dotfiles` is installed, it refuses commits,
   pushes and pull request changes, and tells the session to attach it; the profile then turns
