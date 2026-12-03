@@ -20,6 +20,21 @@ et() {
     bash "$d/ensure-tools.sh" "$@"
 }
 
+# missing TOOL...: print the tools whose command isn't installed (gh-stack: its extension).
+# refresh uses this instead of ensure-tools' checks, which run every tool: in a session restored
+# from a saved setup each binary is read cold, ~6s in all. setup.sh runs the full checks.
+missing() {
+    local t c
+    for t in "$@"; do
+        case $t in
+            rust) c=cargo ;;
+            gh-stack) c=${XDG_DATA_HOME:-$HOME/.local/share}/gh/extensions/gh-stack/gh-stack ;;
+            *) c=$t ;;
+        esac
+        command -v "$c" > /dev/null || printf '%s\n' "$t"
+    done
+}
+
 # use_tool_path: PATH with the directories ensure-tools installs into (~/.cargo/bin, ...).
 use_tool_path() {
     local p
@@ -160,18 +175,3 @@ rusttc() {
     # Without a channel line, rustup reads the toolchain file itself.
     rustup toolchain install ${channel:+"$channel"} --profile minimal -c clippy -c rustfmt --no-self-update
 }
-
-# Temporary: timestamped trace of the session-start hook (refresh) for startup timing, written
-# to /tmp/refresh-trace.log only. "started" is refresh's own start in seconds since boot.
-if [ "${0##*/}" = refresh ]; then
-    exec 9>> /tmp/refresh-trace.log
-    BASH_XTRACEFD=9
-    PS4='+ $EPOCHREALTIME ${BASH_SOURCE##*/}:$LINENO '
-    echo "=== $(date -u +%FT%T.%NZ) uptime $(cut -d' ' -f1 /proc/uptime) started $(awk '{print $22 / 100}' /proc/$$/stat)" >&9
-    set -x
-    et() {
-        local d
-        d=$(cat "$OPT/src" 2> /dev/null) && [ -f "$d/ensure-tools.sh" ] || return 0
-        bash -c 'BASH_XTRACEFD=9; PS4=$1; shift; set -x; . "$@"' _ "$PS4" "$d/ensure-tools.sh" "$@"
-    }
-fi

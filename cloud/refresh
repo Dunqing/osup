@@ -6,15 +6,17 @@
 . /opt/devtools/lib.sh
 touch "$OPT/state/.checked"
 src=$(cat "$OPT/src" 2> /dev/null)
-if [ -d "$src/.git" ]; then
+# After installing newer scripts, run the new refresh (once) so its changes apply now.
+if [ -d "$src/.git" ] && [ -z "${OSUP_REFRESHED:-}" ]; then
     timeout 30 git -C "$src" fetch -q --depth 1 origin HEAD 2> /dev/null && git -C "$src" reset -q --hard FETCH_HEAD
     for f in $CLOUD_SCRIPTS; do
-        cmp -s "$src/cloud/$f" "$OPT/$f" || { install_scripts "$src/cloud" && . "$OPT/lib.sh"; break; }
+        cmp -s "$src/cloud/$f" "$OPT/$f" || { install_scripts "$src/cloud" && OSUP_REFRESHED=1 exec "$OPT/refresh"; break; }
     done
 fi
 claude_settings 2> /tmp/refresh-settings.log ||
     echo "Environment: could not update ~/.claude/settings.json; see /tmp/refresh-settings.log."
-et $BASE_TOOLS $CLOUD_TOOLS gh-stack > /tmp/refresh-tools.log 2>&1 ||
+tools=$(missing $BASE_TOOLS $CLOUD_TOOLS gh-stack)
+[ -z "$tools" ] || et $tools > /tmp/refresh-tools.log 2>&1 ||
     echo "Environment: some cloud tools could not be installed; see /tmp/refresh-tools.log."
 cd "$(cat "$OPT/base")" 2> /dev/null || exit 0
 # dotfiles gets no setup-repo, so turn its signing off here (setup-repo does it for the rest).
