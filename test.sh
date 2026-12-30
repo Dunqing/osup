@@ -50,6 +50,36 @@ EOS
         { printf 'unexpected vp call: %s\n' "$(cat "$fixture/vp-log")" >&2; exit 1; }
     out="$(PATH="$fixture/bin:$PATH" bash "$fixture/bare-script/ensure-tools.sh" --dry-run chained 2>&1 || true)"
     case "$out" in *'ok       present'*) ;; *) printf '%s\n' "$out" >&2; exit 1 ;; esac
+    # gh-release: skips a tag without the asset, but not one whose download fails otherwise.
+    relbin="$fixture/rel-bin"; mkdir -p "$relbin" "$fixture/rel/tool-1.2.0"
+    printf '#!/bin/sh\n' > "$fixture/rel/tool-1.2.0/rel-made"; chmod +x "$fixture/rel/tool-1.2.0/rel-made"
+    tar -cf "$fixture/rel.tar" -C "$fixture/rel" tool-1.2.0
+    cat > "$relbin/git" <<'EOS'
+#!/bin/sh
+printf 'x\trefs/tags/%s\n' v1.2.0 v4.0.1 v1.10.0-rc.1 v1.1.9 lib-v9.0.0
+EOS
+    cat > "$relbin/curl" <<'EOS'
+#!/bin/sh
+while [ $# -gt 1 ]; do [ "$1" != -o ] || out="$2"; shift; done
+printf '%s\n' "$1" >> "$REL_LOG"
+case "$1" in
+    */v1.2.0/tool-1.2.0.tar) cp "$REL_TAR" "$out"; printf 200 ;;
+    *) printf "$REL_MISSING"; exit 22 ;;
+esac
+EOS
+    chmod +x "$relbin/git" "$relbin/curl"
+    printf 'rel-made | rel-made | gh-release:o/r/tool-{v}.tar | | |\n' >> "$list"
+    release() {
+        rm -f "$fixture/rel-log"
+        HOME="$fixture/rel-home" PATH="$relbin:$PATH" REL_LOG="$fixture/rel-log" REL_TAR="$fixture/rel.tar" \
+            REL_MISSING="$1" bash "$fixture/bare-script/ensure-tools.sh" rel-made > /dev/null 2>&1
+    }
+    if [ "$(uname -m)" = x86_64 ]; then
+        if release 503; then printf 'Expected a failed download to fail\n' >&2; exit 1; fi
+        [ "$(wc -l < "$fixture/rel-log")" -eq 1 ] || { cat "$fixture/rel-log" >&2; exit 1; }
+        release 404 && [ -x "$fixture/rel-home/.local/bin/rel-made" ] || { cat "$fixture/rel-log" >&2; exit 1; }
+        [ "$(wc -l < "$fixture/rel-log")" -eq 2 ] || { cat "$fixture/rel-log" >&2; exit 1; }
+    fi
     # --path adds install directories that exist, once, ahead of PATH.
     mkdir -p "$fixture/home/.local/bin" "$fixture/home/.cargo/bin"
     base_path="/usr/bin:/bin:$fixture/home/.cargo/bin"

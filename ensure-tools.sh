@@ -87,27 +87,35 @@ run_script() {
     esac
 }
 
-# Newest X.Y.Z tag (with or without a leading v) of OWNER/REPO, from git: the releases API
-# is not reachable from every cloud session.
-latest_tag() {
+# The five newest X.Y.Z tags (with or without a leading v) of OWNER/REPO, newest first, from git:
+# the releases API is not reachable from every cloud session.
+newest_tags() {
     git ls-remote --tags --refs "https://github.com/$1" | sed 's#.*refs/tags/##' |
         grep -E '^v?[0-9]+\.[0-9]+\.[0-9]+$' |
         awk -F. '{ t = $0; sub(/^v/, "", $1); print $1 + 0, $2 + 0, $3 + 0, t }' |
-        sort -k1,1n -k2,2n -k3,3n | tail -n 1 | cut -d' ' -f4
+        sort -k1,1nr -k2,2nr -k3,3nr | sed -n '1,5p' | cut -d' ' -f4
 }
 
 # gh-release:OWNER/REPO/ASSET for BINARY: download ASSET ({tag} and {v}, the tag without v,
-# are filled in) from the newest release, unpack it, and install BINARY into ~/.local/bin.
+# are filled in) from the newest release that has it, unpack it, and install BINARY into
+# ~/.local/bin. A tag without the asset (404) is skipped: watchexec's repository has a v4.0.1
+# that is no release of the tool.
 install_release() {
-    local repo="${1%/*}" asset="${1##*/}" bin="$2" tag dir status file
-    tag="$(latest_tag "$repo")"
-    [ -n "$tag" ] || { printf 'No X.Y.Z release tag in %s\n' "$repo" >&2; return 1; }
-    asset="$(printf '%s' "$asset" | sed "s/{tag}/$tag/g; s/{v}/${tag#v}/g")"
+    local repo="${1%/*}" template="${1##*/}" bin="$2" tags tag asset="" code dir status file
+    tags="$(newest_tags "$repo")"
+    [ -n "$tags" ] || { printf 'No X.Y.Z release tag in %s\n' "$repo" >&2; return 1; }
     dir="$(mktemp -d)"
+    for tag in $tags; do
+        asset="$(printf '%s' "$template" | sed "s/{tag}/$tag/g; s/{v}/${tag#v}/g")"
+        code="$(curl -fsSL --retry 3 -w '%{http_code}' -o "$dir/$asset" \
+            "https://github.com/$repo/releases/download/$tag/$asset")" && break
+        asset=""
+        [ "$code" = 404 ] || break # anything else is no reason to install an older version
+    done
+    [ -n "$asset" ] || { rm -rf "$dir"; return 1; }
     # Chained with &&: ensure() calls this inside `if`, where errexit is off even in subshells.
     status=0
-    curl -fsSL --retry 3 -o "$dir/$asset" "https://github.com/$repo/releases/download/$tag/$asset" &&
-        mkdir "$dir/x" &&
+    mkdir "$dir/x" &&
         case "$asset" in *.zip) unzip -q "$dir/$asset" -d "$dir/x" ;; *) tar -xf "$dir/$asset" -C "$dir/x" ;; esac &&
         file="$(find "$dir/x" -type f -name "$bin" | head -n 1)" &&
         { [ -n "$file" ] || { printf '%s has no %s\n' "$asset" "$bin" >&2; false; }; } &&

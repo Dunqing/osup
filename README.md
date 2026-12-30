@@ -23,7 +23,7 @@ bash ensure-tools.sh --all            # a new machine
 ```
 
 Installers: `brew:`, `apt:`, `npm:`, `vp:`, `cargo:`, `gh-ext:`, `gh-release:` (a
-Linux x86_64 asset from the newest GitHub release, found with `git ls-remote`), `script:`
+Linux x86_64 asset from the newest GitHub release that has it, found with `git ls-remote`), `script:`
 (a named installer in `ensure-tools.sh`) and `manual:`. A new entry must need no prompts,
 install the latest version, and pass its check afterwards.
 
